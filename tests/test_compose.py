@@ -1,5 +1,6 @@
 from pathlib import Path
 
+import pytest
 import yaml
 
 from bot.config import Settings
@@ -49,6 +50,13 @@ def test_swap_is_disabled_for_the_container():
 def test_host_network_is_preserved():
     # Docker-NAT на этом хосте роняет аплоады крупнее ~1.5 МБ. Трогать нельзя.
     assert _bot_service()["network_mode"] == "host"
+
+
+@pytest.mark.parametrize("name", ["bot", "telegram-bot-api"])
+def test_dns_does_not_depend_on_host_resolv_conf(name):
+    # После перезагрузки контейнер стартует раньше, чем tailscale запишет
+    # resolv.conf, и без явных серверов остаётся без DNS.
+    assert _service(name).get("dns")
 
 
 def test_downloads_are_not_on_tmpfs():
